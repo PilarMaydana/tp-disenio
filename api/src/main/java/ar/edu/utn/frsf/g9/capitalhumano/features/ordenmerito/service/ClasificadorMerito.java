@@ -36,7 +36,8 @@ public class ClasificadorMerito {
         Double total = tieneTodosLosPuntajes
                 ? puesto.getCaracteristicas().stream()
                 .mapToDouble(caracteristica -> puntajes.get(caracteristica.getCompetencia().getId()))
-                .sum()
+                .average()
+                .orElse(0.0)
                 : null;
 
         Boolean cumpleMinimos = null;

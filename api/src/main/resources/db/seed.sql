@@ -86,13 +86,7 @@ INSERT INTO cuestionario (candidato_id, puesto_id, estado, clave_acceso, fecha_c
     (4, 1, 'COMPLETO', 'LUCIA123', TIMESTAMP '2026-11-11 08:55:00', TIMESTAMP '2026-11-11 09:00:00', TIMESTAMP '2026-11-11 09:50:00', FALSE),
     (5, 1, 'COMPLETO', 'JULIO123', TIMESTAMP '2026-11-12 08:55:00', TIMESTAMP '2026-11-12 09:00:00', TIMESTAMP '2026-11-12 10:10:00', FALSE);
 
--- Resultados de muestra: competencias 1 y 3 tienen mínimos 8 y 9 para DEV-01.
-INSERT INTO puntaje_competencia_cuestionario (cuestionario_id, competencia_id, puntaje) VALUES
-    (3, 1, 9.0), (3, 3, 10.0),
-    (4, 1, 8.0), (4, 3, 9.0),
-    (5, 1, 10.0), (5, 3, 8.0);
-
--- Respuestas de muestra consistentes con los puntajes anteriores.
+-- Respuestas de muestra del prototipo.
 INSERT INTO respuesta_cuestionario (cuestionario_id, pregunta_id, opcion_respuesta_id) VALUES
     (3, 3, 5), (3, 4, 9), (3, 5, 11), (3, 6, 14),
     (4, 3, 6), (4, 4, 9), (4, 5, 11), (4, 6, 15),
@@ -261,6 +255,8 @@ INSERT INTO respuesta_candidato (pregunta_asignada_id, opcion_id, fecha_respuest
 
 INSERT INTO resultado (cuestionario_id, puntaje_obtenido, fecha_calculo) VALUES
     ((SELECT id FROM cuestionario WHERE clave_acceso = 'COMP1234'), 5.0, DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
+    ((SELECT id FROM cuestionario WHERE clave_acceso = 'LUCIA123'), 8.5, DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
+    ((SELECT id FROM cuestionario WHERE clave_acceso = 'JULIO123'), 9.0, DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
     ((SELECT id FROM cuestionario WHERE clave_acceso = 'Sosa0009'), 7.0, DATEADD('DAY', -9, CURRENT_TIMESTAMP)),
     ((SELECT id FROM cuestionario WHERE clave_acceso = 'Moli0010'), 5.0, DATEADD('DAY', -9, CURRENT_TIMESTAMP)),
     ((SELECT id FROM cuestionario WHERE clave_acceso = 'Acos0011'), 5.25, DATEADD('DAY', -9, CURRENT_TIMESTAMP)),
@@ -268,6 +264,10 @@ INSERT INTO resultado (cuestionario_id, puntaje_obtenido, fecha_calculo) VALUES
 
 INSERT INTO resultado_competencia (resultado_id, caracteristica_puesto_id, total_competencia) VALUES
     ((SELECT r.id FROM resultado r JOIN cuestionario c ON c.id = r.cuestionario_id WHERE c.clave_acceso = 'COMP1234'), (SELECT cp.id FROM caracteristica_puesto cp JOIN puesto pu ON pu.id = cp.puesto_id JOIN competencia co ON co.id = cp.competencia_id WHERE pu.codigo = 'DEV-01' AND co.codigo = 'COM-01'), 5.0),
+    ((SELECT r.id FROM resultado r JOIN cuestionario c ON c.id = r.cuestionario_id WHERE c.clave_acceso = 'LUCIA123'), (SELECT cp.id FROM caracteristica_puesto cp JOIN puesto pu ON pu.id = cp.puesto_id JOIN competencia co ON co.id = cp.competencia_id WHERE pu.codigo = 'DEV-01' AND co.codigo = 'COM-01'), 8.0),
+    ((SELECT r.id FROM resultado r JOIN cuestionario c ON c.id = r.cuestionario_id WHERE c.clave_acceso = 'LUCIA123'), (SELECT cp.id FROM caracteristica_puesto cp JOIN puesto pu ON pu.id = cp.puesto_id JOIN competencia co ON co.id = cp.competencia_id WHERE pu.codigo = 'DEV-01' AND co.codigo = 'TRAB-01'), 9.0),
+    ((SELECT r.id FROM resultado r JOIN cuestionario c ON c.id = r.cuestionario_id WHERE c.clave_acceso = 'JULIO123'), (SELECT cp.id FROM caracteristica_puesto cp JOIN puesto pu ON pu.id = cp.puesto_id JOIN competencia co ON co.id = cp.competencia_id WHERE pu.codigo = 'DEV-01' AND co.codigo = 'COM-01'), 10.0),
+    ((SELECT r.id FROM resultado r JOIN cuestionario c ON c.id = r.cuestionario_id WHERE c.clave_acceso = 'JULIO123'), (SELECT cp.id FROM caracteristica_puesto cp JOIN puesto pu ON pu.id = cp.puesto_id JOIN competencia co ON co.id = cp.competencia_id WHERE pu.codigo = 'DEV-01' AND co.codigo = 'TRAB-01'), 8.0),
     ((SELECT r.id FROM resultado r JOIN cuestionario c ON c.id = r.cuestionario_id WHERE c.clave_acceso = 'Sosa0009'), (SELECT cp.id FROM caracteristica_puesto cp JOIN puesto pu ON pu.id = cp.puesto_id JOIN competencia co ON co.id = cp.competencia_id WHERE pu.codigo = 'BACK-01' AND co.codigo = 'TEC-01'), 7.0),
     ((SELECT r.id FROM resultado r JOIN cuestionario c ON c.id = r.cuestionario_id WHERE c.clave_acceso = 'Sosa0009'), (SELECT cp.id FROM caracteristica_puesto cp JOIN puesto pu ON pu.id = cp.puesto_id JOIN competencia co ON co.id = cp.competencia_id WHERE pu.codigo = 'BACK-01' AND co.codigo = 'COM-01'), 7.0),
     ((SELECT r.id FROM resultado r JOIN cuestionario c ON c.id = r.cuestionario_id WHERE c.clave_acceso = 'Moli0010'), (SELECT cp.id FROM caracteristica_puesto cp JOIN puesto pu ON pu.id = cp.puesto_id JOIN competencia co ON co.id = cp.competencia_id WHERE pu.codigo = 'BACK-01' AND co.codigo = 'TEC-01'), 5.0),

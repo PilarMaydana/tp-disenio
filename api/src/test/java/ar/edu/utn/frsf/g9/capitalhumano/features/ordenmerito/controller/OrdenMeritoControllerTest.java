@@ -5,11 +5,12 @@ import ar.edu.utn.frsf.g9.capitalhumano.features.candidato.model.TipoDocumento;
 import ar.edu.utn.frsf.g9.capitalhumano.features.competencia.model.Competencia;
 import ar.edu.utn.frsf.g9.capitalhumano.features.cuestionario.model.Cuestionario;
 import ar.edu.utn.frsf.g9.capitalhumano.features.cuestionario.model.EstadoCuestionario;
+import ar.edu.utn.frsf.g9.capitalhumano.features.cuestionario.model.Resultado;
+import ar.edu.utn.frsf.g9.capitalhumano.features.cuestionario.model.ResultadoCompetencia;
 import ar.edu.utn.frsf.g9.capitalhumano.features.ordenmerito.dao.CuestionarioOrdenMeritoDAO;
 import ar.edu.utn.frsf.g9.capitalhumano.features.ordenmerito.dao.ResultadoCompetenciaDAO;
 import ar.edu.utn.frsf.g9.capitalhumano.features.ordenmerito.dto.CandidatoOrdenMeritoDTO;
 import ar.edu.utn.frsf.g9.capitalhumano.features.ordenmerito.exportacion.ExportadorInformeOrdenMerito;
-import ar.edu.utn.frsf.g9.capitalhumano.features.ordenmerito.model.ResultadoCompetencia;
 import ar.edu.utn.frsf.g9.capitalhumano.features.ordenmerito.service.ClasificadorMerito;
 import ar.edu.utn.frsf.g9.capitalhumano.features.puesto.dao.PuestoDAO;
 import ar.edu.utn.frsf.g9.capitalhumano.features.puesto.model.CaracteristicaPuesto;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -32,7 +34,7 @@ class OrdenMeritoControllerTest {
     private CuestionarioOrdenMeritoDAO cuestionarioDAO;
     private ResultadoCompetenciaDAO resultadoDAO;
     private OrdenMeritoController controller;
-    private Competencia competencia;
+    private CaracteristicaPuesto caracteristica;
 
     @BeforeEach
     void setUp() {
@@ -42,8 +44,9 @@ class OrdenMeritoControllerTest {
         controller = new OrdenMeritoController(puestoDAO, cuestionarioDAO, resultadoDAO,
                 mock(ExportadorInformeOrdenMerito.class), new ClasificadorMerito());
         Puesto puesto = new Puesto(10L, "DEV", "Desarrollador", "Descripción", "Empresa");
-        competencia = new Competencia(7L, "TEC", "Técnica", "Competencia técnica");
-        puesto.addCaracteristica(new CaracteristicaPuesto(1L, puesto, competencia, 6.0));
+        Competencia competencia = new Competencia(7L, "TEC", "Técnica", "Competencia técnica");
+        caracteristica = new CaracteristicaPuesto(1L, puesto, competencia, 6.0);
+        puesto.addCaracteristica(caracteristica);
         when(puestoDAO.findById(10L)).thenReturn(Optional.of(puesto));
     }
 
@@ -104,6 +107,10 @@ class OrdenMeritoControllerTest {
     }
 
     private ResultadoCompetencia resultado(Cuestionario cuestionario, double puntaje) {
-        return new ResultadoCompetencia(cuestionario, competencia, puntaje);
+        Resultado resultado = new Resultado(LocalDateTime.now());
+        cuestionario.setResultado(resultado);
+        ResultadoCompetencia rc = new ResultadoCompetencia(caracteristica, puntaje);
+        resultado.agregarResultadoCompetencia(rc);
+        return rc;
     }
 }

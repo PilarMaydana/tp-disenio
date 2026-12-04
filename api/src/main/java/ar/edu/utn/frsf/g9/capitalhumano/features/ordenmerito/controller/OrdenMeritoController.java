@@ -10,7 +10,7 @@ import ar.edu.utn.frsf.g9.capitalhumano.features.ordenmerito.dto.PuestoOrdenMeri
 import ar.edu.utn.frsf.g9.capitalhumano.features.ordenmerito.exportacion.ArchivoInformeOrdenMerito;
 import ar.edu.utn.frsf.g9.capitalhumano.features.ordenmerito.exportacion.ExportadorInformeOrdenMerito;
 import ar.edu.utn.frsf.g9.capitalhumano.features.ordenmerito.exportacion.FormatoInformeOrdenMerito;
-import ar.edu.utn.frsf.g9.capitalhumano.features.ordenmerito.model.ResultadoCompetencia;
+import ar.edu.utn.frsf.g9.capitalhumano.features.cuestionario.model.ResultadoCompetencia;
 import ar.edu.utn.frsf.g9.capitalhumano.features.ordenmerito.service.ClasificadorMerito;
 import ar.edu.utn.frsf.g9.capitalhumano.features.puesto.dao.PuestoDAO;
 import ar.edu.utn.frsf.g9.capitalhumano.features.puesto.model.Puesto;
@@ -119,10 +119,15 @@ public class OrdenMeritoController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Una o más evaluaciones no pertenecen al puesto seleccionado");
         }
 
-        Map<Long, Map<Long, Double>> puntajes = resultadoDAO.findByCuestionarioIdIn(cuestionarios.stream()
-                        .map(Cuestionario::getId).toList()).stream()
-                .collect(Collectors.groupingBy(r -> r.getCuestionario().getId(),
-                        Collectors.toMap(r -> r.getCompetencia().getId(), ResultadoCompetencia::getPuntaje)));
+        List<Long> cuestionarioIds = cuestionarios.stream().map(Cuestionario::getId).toList();
+        Map<Long, Map<Long, Double>> puntajes = cuestionarioIds.isEmpty()
+                ? Map.of()
+                : resultadoDAO.findByCuestionarioIdIn(cuestionarioIds).stream()
+                        .collect(Collectors.groupingBy(
+                                r -> r.getResultado().getCuestionario().getId(),
+                                Collectors.toMap(
+                                        r -> r.getCaracteristicaPuesto().getCompetencia().getId(),
+                                        ResultadoCompetencia::getTotalCompetencia)));
 
         return clasificadorMerito.clasificar(cuestionarios, puesto, puntajes);
     }

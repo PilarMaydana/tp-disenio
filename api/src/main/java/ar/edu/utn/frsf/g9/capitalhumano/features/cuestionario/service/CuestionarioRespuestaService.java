@@ -11,8 +11,9 @@ import ar.edu.utn.frsf.g9.capitalhumano.features.cuestionario.dto.PuntajeCompete
 import ar.edu.utn.frsf.g9.capitalhumano.features.cuestionario.model.Cuestionario;
 import ar.edu.utn.frsf.g9.capitalhumano.features.cuestionario.model.EstadoCuestionario;
 import ar.edu.utn.frsf.g9.capitalhumano.features.cuestionario.model.RespuestaCuestionario;
+import ar.edu.utn.frsf.g9.capitalhumano.features.cuestionario.model.Resultado;
+import ar.edu.utn.frsf.g9.capitalhumano.features.cuestionario.model.ResultadoCompetencia;
 import ar.edu.utn.frsf.g9.capitalhumano.features.ordenmerito.dao.ResultadoCompetenciaDAO;
-import ar.edu.utn.frsf.g9.capitalhumano.features.ordenmerito.model.ResultadoCompetencia;
 import ar.edu.utn.frsf.g9.capitalhumano.features.pregunta.dao.PreguntaDAO;
 import ar.edu.utn.frsf.g9.capitalhumano.features.pregunta.model.OpcionRespuesta;
 import ar.edu.utn.frsf.g9.capitalhumano.features.pregunta.model.Pregunta;
@@ -76,7 +77,11 @@ public class CuestionarioRespuestaService {
         LocalDateTime actualizacion = cuestionario.getFechaFinalizacion() != null ? cuestionario.getFechaFinalizacion()
                 : cuestionario.getFechaInicio() != null ? cuestionario.getFechaInicio() : cuestionario.getFechaCreacion();
         List<PuntajeCompetenciaDTO> puntajes = resultadoDAO.findByCuestionarioIdIn(List.of(cuestionarioId)).stream()
-                .map(r -> new PuntajeCompetenciaDTO(r.getCompetencia().getId(), r.getCompetencia().getNombre(), r.getPuntaje())).toList();
+                .map(r -> new PuntajeCompetenciaDTO(
+                        r.getCaracteristicaPuesto().getCompetencia().getId(),
+                        r.getCaracteristicaPuesto().getCompetencia().getNombre(),
+                        r.getTotalCompetencia()))
+                .toList();
         return new CuestionarioRespuestaResumenDTO(cuestionario.getId(), "Cuestionario de competencias", puesto.getNombre(),
                 puesto.getEmpresa(), estado, formatear(cuestionario.getFechaInicio()),
                 formatear(cuestionario.getFechaFinalizacion()), formatear(actualizacion), total, respondidas, puntajes);
@@ -143,6 +148,18 @@ public class CuestionarioRespuestaService {
 
         Map<Long, List<RespuestaCuestionario>> porCompetencia = todas.stream().collect(Collectors.groupingBy(
                 r -> r.getPregunta().getFactor().getCompetencia().getId()));
+        LocalDateTime ahora = LocalDateTime.now();
+        Resultado resultadoCuestionario = cuestionario.getResultado();
+        if (resultadoCuestionario == null) {
+            resultadoCuestionario = new Resultado(ahora);
+            cuestionario.setResultado(resultadoCuestionario);
+        } else {
+            resultadoCuestionario.setFechaCalculo(ahora);
+        }
+
+        Map<Long, ResultadoCompetencia> existentesPorCaracteristica = resultadoCuestionario.getResultadosCompetencia().stream()
+                .collect(Collectors.toMap(rc -> rc.getCaracteristicaPuesto().getId(), Function.identity()));
+
         List<PuntajeCompetenciaDTO> puntajes = new ArrayList<>();
         for (CaracteristicaPuesto caracteristica : puesto.getCaracteristicas()) {
             var competencia = caracteristica.getCompetencia();
@@ -152,14 +169,19 @@ public class CuestionarioRespuestaService {
                     .mapToDouble(OpcionRespuesta::getPonderacion).max().orElse(0.0)).sum();
             double puntaje = maximo == 0 ? 0 : redondear(totalObtenido / maximo * 10.0);
             puntajes.add(new PuntajeCompetenciaDTO(competencia.getId(), competencia.getNombre(), puntaje));
-            ResultadoCompetencia resultado = resultadoDAO.findByCuestionarioIdAndCompetenciaId(cuestionarioId, competencia.getId())
-                    .orElseGet(() -> new ResultadoCompetencia(cuestionario, competencia, puntaje));
-            resultado.setPuntaje(puntaje);
-            resultadoDAO.save(resultado);
+
+            ResultadoCompetencia rc = existentesPorCaracteristica.get(caracteristica.getId());
+            if (rc == null) {
+                resultadoCuestionario.agregarResultadoCompetencia(new ResultadoCompetencia(caracteristica, puntaje));
+            } else {
+                rc.setTotalCompetencia(puntaje);
+                resultadoCuestionario.recalcularPuntajeObtenido();
+            }
         }
         cuestionario.setEstado(EstadoCuestionario.COMPLETO);
-        cuestionario.setFechaInicio(cuestionario.getFechaInicio() == null ? LocalDateTime.now() : cuestionario.getFechaInicio());
-        cuestionario.setFechaFinalizacion(LocalDateTime.now());
+        cuestionario.setFechaInicio(cuestionario.getFechaInicio() == null ? ahora : cuestionario.getFechaInicio());
+        cuestionario.setFechaFinalizacion(ahora);
+        cuestionarioDAO.save(cuestionario);
         return new GuardarCuestionarioDTO(cuestionario.getEstado().name(), todas.size(), preguntas.size(), puntajes);
     }
 

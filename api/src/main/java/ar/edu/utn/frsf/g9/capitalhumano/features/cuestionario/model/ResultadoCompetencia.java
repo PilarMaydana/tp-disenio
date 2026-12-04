@@ -50,6 +50,11 @@ public class ResultadoCompetencia {
         this.caracteristicaPuesto = caracteristicaPuesto;
     }
 
+    public ResultadoCompetencia(CaracteristicaPuesto caracteristicaPuesto, Double totalCompetencia) {
+        this.caracteristicaPuesto = caracteristicaPuesto;
+        this.totalCompetencia = totalCompetencia;
+    }
+
     /**
      * Agrega el resultado de un factor de la competencia.
      *
@@ -102,6 +107,10 @@ public class ResultadoCompetencia {
 
     public Double getTotalCompetencia() {
         return totalCompetencia;
+    }
+
+    public void setTotalCompetencia(Double totalCompetencia) {
+        this.totalCompetencia = totalCompetencia;
     }
 
     public List<ResultadoFactor> getResultadosFactor() {

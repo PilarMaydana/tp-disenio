@@ -60,6 +60,13 @@ public class Resultado {
     public void agregarResultadoCompetencia(ResultadoCompetencia rc) {
         resultadosCompetencia.add(rc);
         rc.setResultado(this);
+        recalcularPuntajeObtenido();
+    }
+
+    /**
+     * Recalcula el puntaje obtenido como promedio de los totales de las competencias evaluadas.
+     */
+    public void recalcularPuntajeObtenido() {
         this.puntajeObtenido = resultadosCompetencia.stream()
                 .mapToDouble(ResultadoCompetencia::getTotalCompetencia)
                 .average()
@@ -112,6 +119,10 @@ public class Resultado {
 
     public LocalDateTime getFechaCalculo() {
         return fechaCalculo;
+    }
+
+    public void setFechaCalculo(LocalDateTime fechaCalculo) {
+        this.fechaCalculo = fechaCalculo;
     }
 
     public List<ResultadoCompetencia> getResultadosCompetencia() {
